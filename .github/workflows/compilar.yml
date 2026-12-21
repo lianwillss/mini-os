@@ -1,0 +1,39 @@
+name: Compilar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar y juntar en un solo .bin
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py build
+          idf.py merge-bin -o firmware.bin
+          mkdir -p sitio
+          cp web/index.html build/firmware.bin sitio/
+          V="$(TZ=America/Santo_Domingo date '+%d/%m/%Y %H:%M') · ${GITHUB_SHA::7}"
+          printf '{"name":"mini-os","version":"%s","new_install_improv_wait_time":0,"builds":[{"chipFamily":"ESP32-S3","parts":[{"path":"firmware.bin?v=%s","offset":0}]}]}\n' "$V" "${GITHUB_SHA::7}" > sitio/manifest.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4

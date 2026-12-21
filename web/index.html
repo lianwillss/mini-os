@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Flashear mini-os</title>
+<style>
+  :root { --fondo: #f7efdc; --borde: #cbb37a; --texto: #35270c; --suave: #665327;
+    --luz: #8a6210; --bien: #2c7347; --mal: #a84a0c; --salida: cubic-bezier(.16, 1, .3, 1);
+    --vidrio: linear-gradient(160deg, #ffffffb8, #ffffff3d 55%, #ffffff70);
+    --canto: inset 0 1px 1px #fff, inset 0 -6px 14px -6px #b98a2566, inset 0 0 0 1px #ffffff80, 0 14px 28px -14px #6e4f1280; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background: radial-gradient(420px 380px at 12% 22%, #f2cd6e99, transparent 70%), radial-gradient(460px 420px at 92% 52%, #e9b95880, transparent 70%), radial-gradient(400px 360px at 30% 96%, #fff6d9, transparent 70%), var(--fondo); background-attachment: fixed; min-height: 100vh; color: var(--texto); margin: 0 auto; padding: 40px 20px; max-width: 560px; line-height: 1.55; text-align: center; }
+  ::selection { background: #e8c468; color: var(--texto); }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; text-wrap: balance; }
+  p { margin: 0 auto; max-width: 44ch; color: var(--suave); text-wrap: pretty; }
+  b, code { color: var(--texto); }
+
+  /* La zona para soltar el archivo tiene la forma de la pantalla redonda. */
+  .disco { position: relative; display: grid; place-items: center; width: min(280px, 80vw); aspect-ratio: 1; margin: 32px auto 20px; border-radius: 50%; background: var(--vidrio); backdrop-filter: blur(14px) saturate(1.6); -webkit-backdrop-filter: blur(14px) saturate(1.6); box-shadow: var(--canto); cursor: pointer; transition: transform .5s var(--salida), background-color .3s; }
+  .disco:hover { transform: scale(1.03); background-color: #fff4cf66; }
+  .disco.encima { transform: scale(1.07); background-color: #f5d98499; }
+  .disco input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .disco svg.aro { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .aro circle { fill: none; stroke-width: 2.5; }
+  .base { stroke: var(--borde); stroke-dasharray: 2 2.6; }
+  .lleno { stroke: var(--luz); stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; opacity: 0; transition: stroke-dashoffset .9s var(--salida), stroke .3s; }
+  .disco:focus-within { outline: 3px solid var(--luz); outline-offset: 6px; }
+  .centro { display: grid; justify-items: center; gap: 6px; padding: 0 36px; }
+  .centro svg { width: 56px; height: 56px; fill: none; stroke: var(--luz); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .5s var(--salida), stroke .3s; }
+  .disco:hover .centro svg, .disco.encima .centro svg { transform: translateY(-6px); }
+  .centro strong { font-size: 19px; }
+  .centro span { font-size: 14px; color: var(--suave); overflow-wrap: anywhere; }
+
+  .listo .lleno { opacity: 1; stroke-dashoffset: 0; stroke: var(--bien); }
+  .listo .centro svg { stroke: var(--bien); animation: salta .6s var(--salida); }
+  .error .base { stroke: var(--mal); }
+  .error .centro svg { stroke: var(--mal); animation: niega .4s ease-out; }
+  @keyframes salta { from { transform: scale(.4); } }
+  @keyframes niega { 25% { transform: translateX(-9px); } 60% { transform: translateX(7px); } }
+  @keyframes sube { from { opacity: 0; transform: translateY(14px); } }
+
+  #aviso { min-height: 1.55em; margin-bottom: 12px; }
+  #boton:not([hidden]) { display: block; animation: sube .6s var(--salida) .25s backwards; }
+  /* Botón de cristal líquido: tinte dorado translúcido, canto brillante y un reflejo que lo cruza. */
+  button { position: relative; overflow: hidden; font: 700 19px system-ui, sans-serif; padding: 18px 56px; border: 0; border-radius: 999px; color: var(--texto); cursor: pointer;
+    background: linear-gradient(180deg, #fff3c9cc, #edc55c99 48%, #d9a52fb3); backdrop-filter: blur(10px) saturate(1.8); -webkit-backdrop-filter: blur(10px) saturate(1.8);
+    box-shadow: var(--canto); transition: transform .4s var(--salida), box-shadow .3s, border-radius .4s var(--salida); }
+  button::before { content: ""; position: absolute; inset: 3px 14px auto; height: 42%; border-radius: 999px; background: linear-gradient(#ffffffd9, #ffffff1a); pointer-events: none; }
+  button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, #ffffffb3 50%, transparent 65%); transform: translateX(-120%); transition: transform .8s var(--salida); pointer-events: none; }
+  button:hover { transform: translateY(-3px) scale(1.03); box-shadow: var(--canto), 0 18px 30px -18px #6e4f12; }
+  button:hover::after { transform: translateX(120%); }
+  button:active { transform: scale(.95, .92); border-radius: 26px; }
+  button:focus-visible { outline: 3px solid var(--luz); outline-offset: 4px; }
+
+  ol { list-style: none; counter-reset: paso; padding: 24px 0 0; margin: 32px 0 0; border-top: 1px solid var(--borde); text-align: left; }
+  li { counter-increment: paso; display: flex; gap: 14px; margin-bottom: 14px; color: var(--suave); }
+  li::before { content: counter(paso); flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--vidrio); box-shadow: var(--canto); color: var(--luz); font-weight: 700; font-size: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+<script type="module" src="https://unpkg.com/esp-web-tools@10.5.2/dist/web/install-button.js?module"></script>
+
+<h1>Flashear mini-os</h1>
+<p id="version" role="status">Buscando la última compilación…</p>
+<p style="margin-top:32px"></p>
+<esp-web-install-button manifest="manifest.json">
+  <button slot="activate">Flashear</button>
+  <span slot="unsupported">Este navegador no puede flashear. Usa Chrome o Edge en un ordenador.</span>
+  <span slot="not-allowed">Abre esta página con https.</span>
+</esp-web-install-button>
+
+<ol>
+  <li><span>Cambia tus archivos en GitHub y pulsa <b>Commit</b>.</span></li>
+  <li><span>Espera la marca verde y recarga esta página.</span></li>
+  <li><span>Conecta la placa por USB, pulsa <b>Flashear</b> y elige el puerto. Se borra lo que tenga la placa.</span></li>
+</ol>
+
+<script>
+  fetch("manifest.json", { cache: "no-store" }).then(r => r.json())
+    .then(m => version.textContent = "Última compilación: " + m.version)
+    .catch(() => version.textContent = "No se pudo leer la última compilación. Recarga la página.");
+</script>
